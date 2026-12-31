@@ -146,102 +146,114 @@
   #messageScan { margin: 0; text-align: center; font-size: 1.05rem; }
   #annuler { background: rgba(255, 255, 255, .18); color: #fff; border-color: rgba(255, 255, 255, .45); }
 </style>
+
+<style>
+  :root { --bg:#f4f4ef; --carte:#fff; --texte:#14304a; --doux:#526579; --bord:#c5d8e6; --prim:#078de0; --prim-texte:#fff; --prim-fond:#e2f3ff; }
+  body { padding:0 16px max(16px, env(safe-area-inset-bottom)); background:var(--bg); color:var(--texte); }
+  #accueil { min-height:100dvh; display:grid; place-items:center; }
+  .carteAccueil { width:min(100%, 440px); min-height:min(760px, 94dvh); background:#078de0; border-radius:20px; padding:24px; display:flex; flex-direction:column; justify-content:space-between; gap:18px; }
+  .dessinAccueil { width:100%; flex:1; min-height:180px; max-height:490px; }
+  .carteAccueil button { background:#fff; color:#0879bf; border:0; border-radius:12px; font-weight:750; font-size:1.15rem; min-height:58px; }
+  #application { max-width:1000px; margin:auto; }
+  #application .barre { max-width:none; position:static; background:transparent; padding:18px 0 10px; }
+  #bas { position:static; }
+  .onglets { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:4px 0 14px; }
+  .onglets button[aria-selected="true"] { background:var(--prim); border-color:var(--prim); color:#fff; font-weight:700; }
+  #pages { touch-action:pan-y; }
+  .espaceTrace { display:grid; grid-template-columns:minmax(0, 1fr) minmax(200px, 270px); gap:14px; align-items:start; }
+  .enteteTrace { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .enteteTrace h2 { margin:0; }
+  .choixVue { display:flex; gap:6px; }
+  .choixVue button { min-height:38px; padding:6px 12px; }
+  .choixVue button[aria-pressed="true"] { color:#0879bf; background:var(--prim-fond); border-color:var(--prim); font-weight:650; }
+  canvas#dessin { width:auto; height:auto; max-width:100%; max-height:72vh; margin:auto; border-radius:4px; }
+  #panPlan { overflow:hidden; }
+  .commandes { display:flex; flex-direction:column; gap:12px; }
+  .commandes .stats { grid-template-columns:1fr; gap:6px; }
+  .commandes .stats div { border:0; border-bottom:1px solid var(--bord); border-radius:0; padding:8px; }
+  .commandes .trio { margin:0; grid-template-columns:1fr; }
+  .commandes .trio button { min-height:44px; flex-direction:row; justify-content:center; gap:8px; font-size:.95rem; }
+  .reglagesPage { display:grid; gap:12px; }
+  .reglagesPage .direction { flex-wrap:wrap; }
+  .indiceGlissement { color:var(--doux); text-align:center; font-size:.85rem; margin:12px 0; }
+  @media(max-width:680px) {
+    .espaceTrace { grid-template-columns:1fr; }
+    .commandes .stats { grid-template-columns:repeat(3,1fr); }
+    .commandes .trio { grid-template-columns:repeat(3,1fr); }
+    .commandes .trio button { flex-direction:column; font-size:.8rem; }
+    canvas#dessin { max-height:58vh; }
+  }
+</style>
 </head>
 <body>
 
-<header class="barre">
-  <h1>Tracé</h1>
-  <span id="etat" class="puce" data-etat="pret">Prêt</span>
-</header>
-
-<main>
-  <section class="carte"><p id="message">Chargement du plan…</p></section>
-
-  <section class="stats" aria-label="Mesures">
-    <div><b id="statPas">0</b><span>pas</span></div>
-    <div><b id="statDist">0 m</b><span>distance</span></div>
-    <div><b id="statCap">–</b><span>direction</span></div>
-  </section>
-  <p id="alerte" class="alerte" hidden>Téléphone trop vertical : posez-le plus à plat pour que la direction soit juste.</p>
-
-  <section>
-    <button id="btnScan" class="principal">📷 Scanner un QR</button>
-    <div class="trio">
-      <button id="choisir"><span>📍</span>Départ</button>
-      <button id="effacerDernier"><span>↩️</span>Effacer le dernier</button>
-      <button id="toutEffacer"><span>🗑️</span>Tout effacer</button>
-    </div>
-  </section>
-
-  <section id="panPlan" class="carte plan" hidden>
-    <canvas id="dessin" width="1024" height="1536"></canvas>
-  </section>
-</main>
-
-<!-- Bas de l'écran : un panneau à la fois, au-dessus de la barre de navigation -->
-<div id="bas">
-  <section id="feuille" hidden>
-
-    <div id="panDirection" hidden>
-      <div class="direction">
-        <div id="padDirection" aria-label="Manette de direction"><div id="poigneeDirection"></div></div>
-        <div class="droite">
-          <p id="infosManuel">Direction sur le plan : 0°</p>
-          <div class="deux">
-            <button id="angleMoins" type="button">−1°</button>
-            <button id="anglePlus" type="button">+1°</button>
-          </div>
-          <button id="centrerDirection" type="button">⬆️ Vers le haut</button>
-          <button id="finManuel" type="button" class="texte">Revenir à la boussole</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="panTest" hidden>
-      <h2>Mode test</h2>
-      <div class="grille">
-        <button id="demarrer">▶ Démarrer</button>
-        <button id="arreter">■ Arrêter</button>
-        <button id="gauche">⟲ −30°</button>
-        <button id="droite">⟳ +30°</button>
-        <button id="pasTest" class="large">👣 Faire un pas</button>
-      </div>
-    </div>
-
-    <div id="panReglages" hidden>
-      <h2>Réglages</h2>
-      <label class="champ">Longueur réelle du trajet simulé (m)
-        <span class="ligne"><input id="distance" type="number" min="1" max="500" value="51"><button id="maj" type="button">Appliquer</button></span>
-      </label>
-      <label class="champ">Angle du nord sur l’image (°)
-        <input id="nord" type="number" min="-180" max="180" value="0">
-      </label>
-      <label class="interrupteur"><span>Afficher le trajet simulé</span><input id="sim" type="checkbox" checked></label>
-      <label class="interrupteur"><span>Afficher les murs détectés</span><input id="voirMurs" type="checkbox"></label>
-      <p class="note">L’échelle et le nord sont provisoires : vérifiez-les sur place.</p>
-      <p id="simStatus" class="note"></p>
-      <p id="infos" class="note"></p>
-    </div>
-
-  </section>
-
-  <nav class="nav">
-    <button id="navPlan" aria-pressed="false"><span>🗺️</span>Plan</button>
-    <button id="navTest" aria-pressed="false"><span>🧪</span>Test</button>
-    <button id="navDirection" aria-pressed="false"><span>🧭</span>Direction</button>
-    <button id="navReglages" aria-pressed="false"><span>⚙️</span>Réglages</button>
-  </nav>
-</div>
-
-<!-- Scanner plein écran -->
-<div id="zoneScan" hidden>
-  <video id="video" playsinline muted></video>
-  <div class="cadre"></div>
-  <div class="basScan">
-    <p id="messageScan">Visez le QR code.</p>
-    <button id="annuler">Annuler</button>
+<section id="accueil" aria-label="Accueil">
+  <div class="carteAccueil">
+    <svg class="dessinAccueil" viewBox="0 0 300 420" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
+      <circle cx="105" cy="125" r="76" fill="#fff"/>
+      <path d="M105 125 H228 V275 H155" fill="none" stroke="#fff" stroke-width="12"/>
+      <circle cx="105" cy="125" r="17" fill="#078de0"/>
+      <path d="M189 48 H265 V124 Z" fill="#fff"/>
+      <path d="M36 224 H151 V339 H36 Z" fill="none" stroke="#fff" stroke-width="11"/>
+      <path d="M151 354 V337 A115 115 0 0 1 266 222 V354 Z" fill="#fff"/>
+    </svg>
+    <button id="ouvrirDessin" type="button">Dessiner</button>
   </div>
+</section>
+
+<div id="application" hidden>
+  <header class="barre"><button id="retourAccueil" type="button">← Accueil</button><span id="etat" class="puce" data-etat="pret">Prêt</span></header>
+  <nav id="bas" class="onglets" aria-label="Écrans de l’application">
+    <button id="navTracage" type="button" aria-selected="true">Tracé et plan</button>
+    <button id="navReglages" type="button" aria-selected="false">Réglages</button>
+  </nav>
+  <main id="pages" style="max-width:none">
+    <section id="pageTrace" class="espaceTrace">
+      <div id="panPlan" class="carte plan">
+        <div class="enteteTrace"><h2>Tracé</h2><div class="choixVue">
+          <button id="vueGrille" type="button" aria-pressed="true">Grille</button>
+          <button id="navPlan" type="button" aria-pressed="false">Plan</button>
+        </div></div>
+        <canvas id="dessin" width="1024" height="1536" aria-label="Tracé et plan"></canvas>
+      </div>
+      <aside class="carte commandes">
+        <h2>Commandes</h2>
+        <section class="stats" aria-label="Mesures">
+          <div><b id="statPas">0</b><span>pas</span></div>
+          <div><b id="statDist">0 m</b><span>distance</span></div>
+          <div><b id="statCap">–</b><span>direction</span></div>
+        </section>
+        <p id="message" class="note">Chargement du plan…</p>
+        <p id="alerte" class="alerte" hidden>Téléphone trop vertical : posez-le plus à plat.</p>
+        <button id="btnScan" class="principal" type="button">Scanner un QR</button>
+        <button id="choisir" type="button">📍 Placer le départ</button>
+        <div class="trio"><button id="effacerDernier" type="button">◀ Annuler le dernier</button><button id="toutEffacer" type="button">□ Tout effacer</button></div>
+      </aside>
+    </section>
+    <section id="pageReglages" class="reglagesPage" hidden>
+      <div id="panReglages" class="carte">
+        <h2>Réglages</h2>
+        <label class="champ">Longueur réelle du trajet simulé (m)<span class="ligne"><input id="distance" type="number" min="1" max="500" value="51"><button id="maj" type="button">Appliquer</button></span></label>
+        <label class="champ">Angle du nord sur l’image (°)<input id="nord" type="number" min="-180" max="180" value="0"></label>
+        <label class="interrupteur"><span>Afficher les murs détectés</span><input id="voirMurs" type="checkbox"></label>
+        <p class="note">L’échelle et le nord sont provisoires. Vérifiez-les sur place.</p>
+        <p id="infos" class="note"></p>
+      </div>
+      <div class="carte"><h2>Direction</h2><button id="navDirection" type="button">Régler avec la manette</button>
+        <div id="panDirection" hidden><div class="direction"><div id="padDirection" aria-label="Manette de direction"><div id="poigneeDirection"></div></div><div class="droite">
+          <p id="infosManuel">Direction sur le plan : 0°</p><div class="deux"><button id="angleMoins" type="button">−1°</button><button id="anglePlus" type="button">+1°</button></div>
+          <button id="centrerDirection" type="button">Vers le haut</button><button id="finManuel" type="button">Revenir à la boussole</button>
+        </div></div></div>
+      </div>
+      <details class="carte"><summary>Mode test</summary><div id="panTest" class="grille">
+        <button id="demarrer" type="button">▶ Démarrer</button><button id="arreter" type="button">■ Arrêter</button>
+        <button id="gauche" type="button">−30°</button><button id="droite" type="button">+30°</button><button id="pasTest" class="large" type="button">Faire un pas</button>
+      </div></details>
+    </section>
+    <p class="indiceGlissement">Glissez vers la gauche ou la droite pour changer d’écran.</p>
+  </main>
 </div>
+<div id="zoneScan" hidden><video id="video" playsinline muted></video><div class="cadre"></div><div class="basScan"><p id="messageScan">Visez le QR code.</p><button id="annuler" type="button">Annuler</button></div></div>
 
 <script>
 /* =====================================================================
@@ -619,9 +631,10 @@ function dessiner() {
   majInfos();
   if (!planVisible) return;   // plan masqué : rien à dessiner
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(plan, 0, 0, canvas.width, canvas.height);
-  if ($("voirMurs").checked && calqueMurs) { ctx.drawImage(calqueMurs, 0, 0); dessinerCercles(); }
-  dessinerSimulation();
+  if (vueCarte) ctx.drawImage(plan, 0, 0, canvas.width, canvas.height);
+  else dessinerGrille();
+  if (vueCarte && $("voirMurs").checked && calqueMurs) { ctx.drawImage(calqueMurs, 0, 0); dessinerCercles(); }
+
   dessinerTraces();
   dessinerDepart();
   dessinerFleche();
@@ -638,24 +651,6 @@ function dessinerCercles() {
     ctx.ellipse(o.x, o.y, o.rx * CONFIG.margeCercle, o.ry * CONFIG.margeCercle, 0, 0, Math.PI * 2);
     ctx.stroke();
   }
-  ctx.restore();
-}
-
-function dessinerSimulation() {
-  const afficher = $("sim").checked;
-  $("simStatus").textContent = afficher
-    ? (simulationAutorisee ? "Le trajet simulé reste dans la zone autorisée."
-                           : "Le trajet simulé a été masqué car il rencontre une limite ou un mur.")
-    : "Simulation masquée.";
-  if (!afficher || !simulationAutorisee) return;
-
-  ctx.save();
-  ctx.setLineDash([12, 9]);
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = "rgba(25,88,205,.55)";
-  ctx.beginPath();
-  CONFIG.routeSimulee.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
-  ctx.stroke();
   ctx.restore();
 }
 
@@ -1178,7 +1173,7 @@ $("maj").onclick = () => {
     demanderDessin();
   }
 };
-$("sim").onchange = demanderDessin;
+
 $("voirMurs").onchange = demanderDessin;
 $("nord").onchange = e => { angleNord = Number(e.target.value) || 0; demanderDessin(); };
 
@@ -1204,70 +1199,72 @@ $("pasTest").onclick = pas;
    12b. BARRE DU BAS : plan, test, direction, réglages
    ===================================================================== */
 // Chaque panneau a un identifiant et un bouton dans la barre du bas
-const PANNEAUX = {
-  direction: { zone: "panDirection", bouton: "navDirection" },
-  test:      { zone: "panTest",      bouton: "navTest" },
-  reglages:  { zone: "panReglages",  bouton: "navReglages" }
-};
-
-// Affiche ou masque le plan (le choix est mémorisé pour la prochaine ouverture)
-function montrerPlan(visible) {
-  planVisible = visible;
-  $("panPlan").hidden = !visible;
-  $("navPlan").setAttribute("aria-pressed", String(visible));
-  try { localStorage.setItem("planVisible", visible ? "1" : "0"); } catch (e) { /* stockage indisponible */ }
-  if (visible) demanderDessin();
+let vueCarte = false;
+let ecranCourant = "accueil";
+function dessinerGrille() {
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = "#d2e7f4"; ctx.lineWidth = 2; ctx.beginPath();
+  for (let x = 0; x <= canvas.width; x += 48) { ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); }
+  for (let y = 0; y <= canvas.height; y += 48) { ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); }
+  ctx.stroke();
 }
-
-// Met en évidence les boutons de la barre du bas
 function rafraichirNav() {
-  $("navTest").setAttribute("aria-pressed", String(panneau === "test"));
-  $("navReglages").setAttribute("aria-pressed", String(panneau === "reglages"));
-  $("navDirection").setAttribute("aria-pressed", String(modeManuel));   // allumé tant que la direction est manuelle
+  $("navTracage").setAttribute("aria-selected", String(ecranCourant === "trace"));
+  $("navReglages").setAttribute("aria-selected", String(ecranCourant === "reglages"));
+  $("vueGrille").setAttribute("aria-pressed", String(!vueCarte));
+  $("navPlan").setAttribute("aria-pressed", String(vueCarte));
+  $("panDirection").hidden = !modeManuel;
 }
-
-// Ouvre un panneau (ou ferme tout avec null). Un seul panneau à la fois.
-function ouvrirPanneau(nom) {
-  panneau = nom;
-  $("feuille").hidden = !nom;
-  for (const n in PANNEAUX) $(PANNEAUX[n].zone).hidden = (n !== nom);
+function changerEcran(nom) {
+  ecranCourant = nom;
+  $("accueil").hidden = nom !== "accueil";
+  $("application").hidden = nom === "accueil";
+  $("pageTrace").hidden = nom !== "trace";
+  $("pageReglages").hidden = nom !== "reglages";
+  planVisible = nom === "trace";
   rafraichirNav();
+  if (planVisible) demanderDessin();
+  window.scrollTo(0, 0);
 }
-
-// Active ou désactive la direction manuelle (la boussole est alors ignorée)
+function montrerPlan(visible) {
+  vueCarte = visible;
+  changerEcran("trace");
+}
 async function basculerManuel(actif) {
   modeManuel = actif;
   if (actif) {
-    montrerPlan(true);            // on règle la direction en regardant la flèche
-    ouvrirPanneau("direction");
     sourceCap = "direction réglée manuellement";
     afficherDirectionManuelle();
   } else {
-    if (panneau === "direction") ouvrirPanneau(null);
     capInitialise = false;
     if (!capteurs) await activerCapteurs();
     sourceCap = "recherche du cap absolu";
-    majInfos();
-    demanderDessin();
+    majInfos(); demanderDessin();
   }
   rafraichirNav();
 }
-
-$("navPlan").onclick = () => montrerPlan(!planVisible);
-
-$("navTest").onclick = () => {
-  if (panneau === "test") { ouvrirPanneau(null); return; }
-  montrerPlan(true);              // le test n'a de sens qu'avec le plan visible
-  ouvrirPanneau("test");
-};
-
-$("navReglages").onclick = () => ouvrirPanneau(panneau === "reglages" ? null : "reglages");
-
-$("navDirection").onclick = async () => {
-  if (modeManuel && panneau === "direction") await basculerManuel(false);   // 2e appui : retour à la boussole
-  else if (modeManuel) ouvrirPanneau("direction");                          // la manette revient
-  else await basculerManuel(true);
-};
+$("ouvrirDessin").onclick = () => changerEcran("trace");
+$("retourAccueil").onclick = () => changerEcran("accueil");
+$("navTracage").onclick = () => changerEcran("trace");
+$("navReglages").onclick = () => changerEcran("reglages");
+$("vueGrille").onclick = () => montrerPlan(false);
+$("navPlan").onclick = () => montrerPlan(true);
+$("navDirection").onclick = () => basculerManuel(!modeManuel);
+let debutGlissement = null;
+$("pages").addEventListener("touchstart", e => {
+  if (e.target.closest("input, button, summary, #padDirection")) { debutGlissement = null; return; }
+  const t = e.changedTouches[0]; debutGlissement = { x:t.clientX, y:t.clientY };
+}, { passive:true });
+$("pages").addEventListener("touchend", e => {
+  if (!debutGlissement) return;
+  const t = e.changedTouches[0], dx = t.clientX - debutGlissement.x, dy = t.clientY - debutGlissement.y;
+  debutGlissement = null;
+  if (Math.abs(dx) > 65 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+    if (dx < 0 && ecranCourant === "trace") changerEcran("reglages");
+    else if (dx > 0 && ecranCourant === "reglages") changerEcran("trace");
+  }
+}, { passive:true });
+$("pages").addEventListener("touchcancel", () => { debutGlissement = null; });
 
 // --- Écran gardé allumé pendant un tracé (sinon Android arrête les capteurs)
 let verrouEcran = null;
@@ -1325,7 +1322,7 @@ function analyserPlan() {
   }
 
   imagePrete = true;
-  simulationAutorisee = routeSimuleeAutorisee();   // calculé une seule fois
+
   dessiner();
 }
 
@@ -1344,20 +1341,9 @@ document.addEventListener("DOMContentLoaded", () => {
   $("nord").value = CONFIG.angleNord;
   $("distance").value = CONFIG.distanceSimuleeM;
 
-  // Plan affiché ou non : dernier choix mémorisé, sinon réglage de CONFIG
-  let memoire = null;
-  try { memoire = localStorage.getItem("planVisible"); } catch (e) { /* stockage indisponible */ }
-  montrerPlan(memoire === null ? CONFIG.interface.planVisibleParDefaut : memoire === "1");
-  rafraichirNav();
+  changerEcran("accueil");
 
-  // La barre du bas change de hauteur quand un panneau s'ouvre : on réserve la place en bas de la page
-  if ("ResizeObserver" in window) {
-    new ResizeObserver(() => {
-      document.documentElement.style.setProperty("--hbas", $("bas").offsetHeight + "px");
-    }).observe($("bas"));
-  }
-
-  plan.src = CONFIG.image;
+  plan.src = window.PLAN_INTEGRE || CONFIG.image;
 });
 </script>
 
