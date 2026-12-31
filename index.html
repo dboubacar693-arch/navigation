@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1a56db">
 <meta name="color-scheme" content="light dark">
-<title>Tracé dans le bâtiment</title>
+<title>Sillage</title>
 <style>
   /* ---------- Couleurs (clair / sombre automatique) ---------- */
   :root {
@@ -184,11 +184,17 @@
     canvas#dessin { max-height:58vh; }
   }
 </style>
+<style>
+  .nomSillage { color:#fff; font-size:clamp(2rem, 8vw, 3rem); font-weight:750; letter-spacing:.02em; text-align:center; }
+  .couleurTrait { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 16px; }
+  .couleurTrait input { width:52px; height:42px; padding:3px; border:1px solid var(--bord); border-radius:8px; background:var(--carte); cursor:pointer; }
+</style>
 </head>
 <body>
 
 <section id="accueil" aria-label="Accueil">
   <div class="carteAccueil">
+    <h1 class="nomSillage">Sillage</h1>
     <svg class="dessinAccueil" viewBox="0 0 300 420" aria-hidden="true" preserveAspectRatio="xMidYMid meet">
       <circle cx="105" cy="125" r="76" fill="#fff"/>
       <path d="M105 125 H228 V275 H155" fill="none" stroke="#fff" stroke-width="12"/>
@@ -233,6 +239,8 @@
     <section id="pageReglages" class="reglagesPage" hidden>
       <div id="panReglages" class="carte">
         <h2>Réglages</h2>
+        <label class="couleurTrait" for="couleurTrait"><span>Couleur du trait</span><input id="couleurTrait" type="color" value="#2563eb"></label>
+        <p class="note">La couleur choisie s’applique au tracé en cours et aux suivants.</p>
         <label class="champ">Longueur réelle du trajet simulé (m)<span class="ligne"><input id="distance" type="number" min="1" max="500" value="51"><button id="maj" type="button">Appliquer</button></span></label>
         <label class="champ">Angle du nord sur l’image (°)<input id="nord" type="number" min="-180" max="180" value="0"></label>
         <label class="interrupteur"><span>Afficher les murs détectés</span><input id="voirMurs" type="checkbox"></label>
@@ -330,7 +338,11 @@ const CONFIG = {
   ]
 };
 
-const COULEURS = ["#2563eb", "#e11d48", "#16a34a", "#f59e0b", "#7c3aed"];
+let couleurTrait = "#2563eb";
+try {
+  const couleurEnregistree = localStorage.getItem("sillageCouleurTrait");
+  if (/^#[0-9a-f]{6}$/i.test(couleurEnregistree || "")) couleurTrait = couleurEnregistree;
+} catch (e) { /* stockage indisponible */ }
 
 
 /* =====================================================================
@@ -657,7 +669,7 @@ function dessinerCercles() {
 function dessinerTraces() {
   const tous = actuel ? traits.concat([actuel]) : traits;
   tous.forEach((trace, i) => {
-    ctx.strokeStyle = COULEURS[i % COULEURS.length];
+    ctx.strokeStyle = trace.couleur || couleurTrait;
     ctx.lineWidth = 7;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -781,7 +793,7 @@ function demarrer(utiliserGps = false) {
   // Le tracé commence IMMÉDIATEMENT, sans attendre le GPS
   pos = { x: 0, y: 0 };
   nbPas = 0;
-  actuel = { origine: { ...depart }, points: [{ x: 0, y: 0 }] };
+  actuel = { origine: { ...depart }, points: [{ x: 0, y: 0 }], couleur: couleurTrait };
   garderEcranAllume();   // sinon Android coupe les capteurs quand l'écran s'éteint
 
   if (utiliserGps) {
@@ -1338,6 +1350,14 @@ plan.onerror = () => {
 
 // On attend que toute la page soit lue (y compris la copie du plan, tout en bas)
 document.addEventListener("DOMContentLoaded", () => {
+  const choixCouleur = $("couleurTrait");
+  choixCouleur.value = couleurTrait;
+  choixCouleur.addEventListener("input", () => {
+    couleurTrait = choixCouleur.value;
+    if (actuel) actuel.couleur = couleurTrait;
+    try { localStorage.setItem("sillageCouleurTrait", couleurTrait); } catch (e) { /* stockage indisponible */ }
+    demanderDessin();
+  });
   $("nord").value = CONFIG.angleNord;
   $("distance").value = CONFIG.distanceSimuleeM;
 
